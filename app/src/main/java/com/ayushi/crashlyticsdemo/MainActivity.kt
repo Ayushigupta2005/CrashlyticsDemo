@@ -4,29 +4,37 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.ayushi.crashlyticsdemo.ui.CrashTestScreen
+import com.ayushi.crashlyticsdemo.ui.CrashTestViewModel
 import com.ayushi.crashlyticsdemo.ui.theme.CrashlyticsDemoTheme
 
 class MainActivity : ComponentActivity() {
+
+    private val viewModel: CrashTestViewModel by viewModels {
+        val app = application as CrashlyticsApplication
+        CrashTestViewModel.Factory(
+            sessionId = app.sessionId,
+            appVersion = BuildConfig.VERSION_NAME,
+            buildType = BuildConfig.BUILD_TYPE
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             CrashlyticsDemoTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(text = "Crashlytics Demo")
-                    }
-                }
+                val uiState by viewModel.uiState.collectAsState()
+                CrashTestScreen(
+                    uiState = uiState,
+                    onDebugNoteChanged = viewModel::onDebugNoteChanged,
+                    onGenerateFatalCrash = viewModel::onGenerateFatalCrash,
+                    onGenerateNonFatalException = viewModel::onGenerateNonFatalException,
+                    onCheckAndSendUnsentReports = viewModel::onCheckAndSendUnsentReports
+                )
             }
         }
     }
