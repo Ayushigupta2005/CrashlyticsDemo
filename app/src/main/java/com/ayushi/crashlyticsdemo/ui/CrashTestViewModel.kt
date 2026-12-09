@@ -83,7 +83,7 @@ class CrashTestViewModel(
                 nonFatalAttemptCount = nextAttempt,
                 lastNonFatalReport = result,
                 statusBannerMessage =
-                    "Non-fatal NullPointerException caught & reported to Crashlytics (#$nextAttempt)."
+                    "Non-fatal NullPointerException recorded successfully."
             )
         }
     }

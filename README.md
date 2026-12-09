@@ -92,8 +92,8 @@ The generated debug APK will be located at:
 3. Tap **Generate Non-Fatal Exception**.
 4. Observe that:
    - The app **does not crash**.
-   - A green confirmation banner appears (`Non-fatal NullPointerException caught & reported to Crashlytics`).
-   - The **Last Recorded Non-Fatal Report** card displays the exception class, UTC timestamp, attached custom keys, breadcrumbs, and stack trace preview.
+   - A green confirmation banner appears (`Non-fatal NullPointerException recorded successfully.`).
+   - The **Last Recorded Non-Fatal Report** card displays the exception class, UTC timestamp, and message, with expandable sections for attached custom keys, breadcrumbs, and stack trace preview.
 5. Open **Firebase Console -> Crashlytics**, filter by **Event type: Non-fatal** (or view the issue list), and confirm the `NullPointerException` in `simulateNonFatalConfigRead` appears along with the attached keys and logs.
 
 ---

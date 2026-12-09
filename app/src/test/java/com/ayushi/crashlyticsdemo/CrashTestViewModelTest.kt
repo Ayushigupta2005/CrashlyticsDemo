@@ -85,7 +85,10 @@ class CrashTestViewModelTest {
         assertEquals(NullPointerException::class.java.name, state.lastNonFatalReport?.exceptionType)
         assertEquals("Checkout flow verification", reporter.lastNonFatalContext?.customNote)
         assertEquals("non_fatal_null_pointer_test", reporter.lastNonFatalContext?.scenarioName)
-        assertTrue(state.statusBannerMessage?.contains("Non-fatal NullPointerException") == true)
+        assertEquals(
+            "Non-fatal NullPointerException recorded successfully.",
+            state.statusBannerMessage
+        )
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.ayushi.crashlyticsdemo.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,9 +19,9 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -37,8 +39,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -76,21 +83,7 @@ fun CrashTestScreen(
                     }
                 },
                 actions = {
-                    AssistChip(
-                        onClick = onCheckAndSendUnsentReports,
-                        label = { Text("Sync Active") },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.CheckCircle,
-                                contentDescription = null,
-                                tint = EmeraldSuccess,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        colors = AssistChipDefaults.assistChipColors(
-                            containerColor = EmeraldContainer,
-                            labelColor = EmeraldOnContainer
-                        ),
+                    CrashlyticsStatusBadge(
                         modifier = Modifier.padding(end = 12.dp)
                     )
                 },
@@ -132,6 +125,33 @@ fun CrashTestScreen(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun CrashlyticsStatusBadge(modifier: Modifier = Modifier) {
+    Surface(
+        color = EmeraldContainer,
+        contentColor = EmeraldOnContainer,
+        shape = MaterialTheme.shapes.small,
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.CheckCircle,
+                contentDescription = null,
+                tint = EmeraldSuccess,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "Crashlytics Enabled",
+                style = MaterialTheme.typography.labelLarge
+            )
         }
     }
 }
@@ -213,7 +233,7 @@ private fun SessionContextCard(
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                text = "Session ID: ${uiState.sessionId}   |   Non-Fatal Sent: ${uiState.nonFatalAttemptCount}",
+                text = "Session ID: ${uiState.sessionId}   |   Non-Fatal Attempts: ${uiState.nonFatalAttemptCount}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -264,8 +284,8 @@ private fun ExceptionActionsCard(
                 Text("Generate Fatal Crash")
             }
             Text(
-                text = "Throws an uncaught NullPointerException on the main thread, terminating the app. " +
-                    "Reopen the app afterwards to upload the fatal report.",
+                text = "Throws an uncaught NullPointerException to simulate a fatal application crash. " +
+                    "Reopen the app to allow Crashlytics to upload the report.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -285,8 +305,8 @@ private fun ExceptionActionsCard(
                 Text("Generate Non-Fatal Exception")
             }
             Text(
-                text = "Generates and catches a NullPointerException, attaches custom keys and logs, " +
-                    "and records it via FirebaseCrashlytics.recordException() without crashing.",
+                text = "Catches a NullPointerException and records it using " +
+                    "FirebaseCrashlytics.recordException() without terminating the app.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -335,69 +355,105 @@ private fun NonFatalDiagnosticCard(report: NonFatalReportResult) {
 
             HorizontalDivider()
 
-            Text(
-                text = "Attached Custom Keys",
-                style = MaterialTheme.typography.labelLarge
-            )
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.fillMaxWidth()
+            ExpandableDiagnosticSection(
+                title = "Attached Custom Keys (${report.customKeysSnapshot.size})"
             ) {
-                Column(modifier = Modifier.padding(10.dp)) {
-                    report.customKeysSnapshot.forEach { (key, value) ->
-                        Text(
-                            text = "$key = $value",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = FontFamily.Monospace
-                            )
-                        )
-                    }
-                }
-            }
-
-            Text(
-                text = "Breadcrumbs Logged",
-                style = MaterialTheme.typography.labelLarge
-            )
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    report.breadcrumbs.forEach { line ->
-                        Text(
-                            text = "• $line",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = FontFamily.Monospace
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        report.customKeysSnapshot.forEach { (key, value) ->
+                            Text(
+                                text = "$key = $value",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = FontFamily.Monospace
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }
 
+            ExpandableDiagnosticSection(
+                title = "Breadcrumbs Logged (${report.breadcrumbs.size})"
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        report.breadcrumbs.forEach { line ->
+                            Text(
+                                text = "• $line",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
+            ExpandableDiagnosticSection(
+                title = "Stack Trace Preview"
+            ) {
+                Surface(
+                    color = Color(0xFF1A1C22),
+                    contentColor = Color(0xFFE4E7EF),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = report.stackTracePreview,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = FontFamily.Monospace
+                        ),
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpandableDiagnosticSection(
+    title: String,
+    content: @Composable () -> Unit
+) {
+    var expanded by rememberSaveable(title) { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.small)
+                .clickable { expanded = !expanded }
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = "Stack Trace Preview",
+                text = title,
                 style = MaterialTheme.typography.labelLarge
             )
-            Surface(
-                color = Color(0xFF1A1C22),
-                contentColor = Color(0xFFE4E7EF),
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = report.stackTracePreview,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = FontFamily.Monospace
-                    ),
-                    modifier = Modifier.padding(10.dp)
-                )
-            }
+            Icon(
+                imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                contentDescription = if (expanded) "Collapse $title" else "Expand $title",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            content()
         }
     }
 }
