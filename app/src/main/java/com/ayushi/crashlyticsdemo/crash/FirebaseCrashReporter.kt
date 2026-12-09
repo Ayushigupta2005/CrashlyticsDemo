@@ -4,12 +4,6 @@ import com.ayushi.crashlyticsdemo.BuildConfig
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.crashlytics.setCustomKeys
 
-/**
- * Firebase Crashlytics implementation of [CrashReporter].
- *
- * Enriches both fatal and non-fatal NullPointerException reports with custom keys,
- * chronological breadcrumb logs, and a synthetic diagnostic context.
- */
 class FirebaseCrashReporter(
     private val crashlytics: FirebaseCrashlytics = FirebaseCrashlytics.getInstance()
 ) : CrashReporter {
@@ -33,8 +27,6 @@ class FirebaseCrashReporter(
 
         applyContextToCrashlytics(keys, breadcrumbs)
 
-        // Intentionally dereference a null reference inside a named diagnostic helper
-        // so the resulting stack trace clearly identifies the fatal test path.
         simulateFatalProfileLookup(null, context)
     }
 

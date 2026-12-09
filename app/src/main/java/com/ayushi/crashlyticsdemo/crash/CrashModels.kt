@@ -1,8 +1,5 @@
 package com.ayushi.crashlyticsdemo.crash
 
-/**
- * Contextual metadata attached to Crashlytics reports before triggering a test exception.
- */
 data class CrashContext(
     val sessionId: String,
     val scenarioName: String,
@@ -13,9 +10,6 @@ data class CrashContext(
     val timestampUtc: String
 )
 
-/**
- * Outcome returned after reporting a non-fatal exception to Firebase Crashlytics.
- */
 data class NonFatalReportResult(
     val exceptionType: String,
     val message: String,

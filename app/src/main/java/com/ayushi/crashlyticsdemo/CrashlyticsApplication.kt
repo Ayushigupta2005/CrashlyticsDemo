@@ -10,10 +10,6 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
 
-/**
- * Application entry point that initializes Firebase Crashlytics collection
- * and attaches baseline environment metadata for every session.
- */
 class CrashlyticsApplication : Application() {
 
     lateinit var sessionId: String
